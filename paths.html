@@ -1,0 +1,165 @@
+---
+permalink: /paths/
+---
+<html>
+
+<head>
+  {% include head.html %}
+</head>
+
+<body>
+
+  {% include header.html %}
+  <div class="container">
+    <br>
+    <h1>Submission Path Planner</h1>
+    <div class="row">
+      <div class="meta col-sm-12">
+        Plan your submission strategy: find conference sequences you can submit to one after another.
+        An orange bar shows the review window from submission deadline to author notification.
+        A chain is viable when the notification from conference A arrives before conference B's deadline.
+        Click any conference to highlight what you can chain to or from.
+      </div>
+    </div>
+
+    <br>
+
+    <!-- Subject filter -->
+    <div class="row">
+      <form class="container">
+        <div class="row justify-content-center">
+          <div class="row align-items-md-center col-12 col-10-md">
+            <div class="col-12 col-md-5 filter-label">
+              <label for="subject-select" class="align-center" style="margin-bottom: 0px; line-height: 1.5;">
+                Subject Filter:
+              </label>
+            </div>
+            <div class="col-12 col-md-6">
+              <select id="subject-select" name="subject-select" multiple="multiple" style="display: none">
+                {% for type in site.data.types %}
+                <option value="{{type.sub}}" id="{{type.sub}}-checkbox">
+                  {{type.name}} ({{type.sub}})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Additional filters -->
+    <div class="row mt-2 mb-2">
+      <div class="col-12">
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="future-only" checked>
+          <label class="form-check-label small" for="future-only">Future deadlines only</label>
+        </div>
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="notif-required">
+          <label class="form-check-label small" for="notif-required">Require notification date</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="row mb-2">
+      <div class="col-12 small text-muted">
+        <span class="mr-3">
+          <svg width="10" height="10" style="vertical-align:middle;"><circle cx="5" cy="5" r="5" fill="#dc3545"/></svg>
+          Submission deadline
+        </span>
+        <span class="mr-3">
+          <svg width="28" height="10" style="vertical-align:middle;"><rect width="28" height="10" fill="#fd7e14" opacity="0.75" rx="2"/></svg>
+          Review window
+        </span>
+        <span class="mr-3">
+          <svg width="22" height="10" style="vertical-align:middle;"><line x1="0" y1="5" x2="22" y2="5" stroke="#6c757d" stroke-width="1.5" stroke-dasharray="4,2"/></svg>
+          Today
+        </span>
+        <span class="mr-3">
+          <span style="display:inline-block;width:13px;height:13px;background:#fff3cd;border:1px solid #ffc107;vertical-align:middle;"></span>
+          Selected
+        </span>
+        <span class="mr-3">
+          <span style="display:inline-block;width:13px;height:13px;background:#d4edda;border:1px solid #c3e6cb;vertical-align:middle;"></span>
+          Can chain to
+        </span>
+        <span>
+          <span style="display:inline-block;width:13px;height:13px;background:#cce5ff;border:1px solid #b8daff;vertical-align:middle;"></span>
+          Can chain from
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="container-fluid px-3 mb-2">
+    <div id="timeline-container"
+      style="overflow-x: auto; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; min-height: 60px;">
+    </div>
+  </div>
+
+  <!-- Graph -->
+  <div class="container-fluid px-3 mb-3">
+    <div style="position: relative;">
+      <div id="graph-container"
+        style="border: 1px solid #dee2e6; border-radius: 4px; background: #fff; min-height: 60px;">
+      </div>
+      <div style="position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 4px;">
+        <button id="graph-zoom-in"  class="btn btn-sm btn-outline-secondary" style="width:30px;height:30px;padding:0;line-height:1;">+</button>
+        <button id="graph-zoom-out" class="btn btn-sm btn-outline-secondary" style="width:30px;height:30px;padding:0;line-height:1;">−</button>
+        <button id="graph-zoom-fit" class="btn btn-sm btn-outline-secondary" style="width:30px;height:30px;padding:0;line-height:1;font-size:11px;">fit</button>
+      </div>
+    </div>
+    <p class="text-muted small mt-1 px-1">
+      Solid-border nodes have known notification dates and can start a chain.
+      Faded nodes have no notification date listed.
+    </p>
+  </div>
+
+  <div class="container">
+
+    <!-- Info panel: appears when a conference is clicked -->
+    <div id="info-panel" class="mb-3">
+      <p class="text-muted small">Click a conference in either view to see its connections.</p>
+    </div>
+
+    <hr>
+    <footer>
+      {% include footer.html %}
+    </footer>
+  </div>
+
+
+
+  <script src="https://unpkg.com/cytoscape@3.29.2/dist/cytoscape.min.js"></script>
+  <script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
+  <script src="https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
+
+  <script type="text/javascript" charset="utf-8">
+    var page_url = "{{site.baseurl}}/paths";
+    var paths_conf_all = [];
+
+    {% include utils.js %}
+    {% include load_data.js %}
+    {% include multiselect_handler.js %}
+    {% include paths.js %}
+
+    $(function () {
+      paths_conf_all = loadConferences();
+
+      $('#future-only, #notif-required').on('change', function () {
+        update_filtering({ subs: subs, all_subs: all_subs });
+      });
+
+      $(window).on('resize', function () {
+        update_filtering({ subs: subs, all_subs: all_subs });
+      });
+
+      {% include handle_url_retrieval.js %}
+    });
+  </script>
+</body>
+
+</html>
